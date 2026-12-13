@@ -1,0 +1,38 @@
+# Só o frontend. A API (previta-api) tem de estar a correr na rede ${INFRA_NETWORK}:
+#   docker compose up -d --build
+# Todos os valores vêm do .env (ver .env.example). Uma variável em falta faz o compose falhar.
+name: previta-web
+
+services:
+  web:
+    image: ${WEB_IMAGE:?defina WEB_IMAGE}
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    environment:
+      PREVITA_API_URL: ${PREVITA_API_URL:?defina PREVITA_API_URL}
+      PREVITA_API_TIMEOUT_MS: ${PREVITA_API_TIMEOUT_MS:?defina PREVITA_API_TIMEOUT_MS}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:?defina SESSION_COOKIE_SECURE (true ou false)}
+    ports:
+      - "${BIND_ADDRESS:?defina BIND_ADDRESS}:${WEB_HOST_PORT:?defina WEB_HOST_PORT}:3000"
+    networks: [infra]
+    # Sistema de ficheiros só de leitura, sem capacidades Linux e sem escalada de privilégios.
+    read_only: true
+    tmpfs:
+      - /tmp
+      # Cache do Next (optimização de imagens, ISR): tem de ser gravável pelo utilizador node.
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: ${LOG_MAX_SIZE:?defina LOG_MAX_SIZE}
+        max-file: ${LOG_MAX_FILE:?defina LOG_MAX_FILE}
+
+networks:
+  infra:
+    external: true
+    name: ${INFRA_NETWORK:?defina INFRA_NETWORK}
