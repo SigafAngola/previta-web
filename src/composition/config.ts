@@ -1,14 +1,21 @@
 /**
  * Configuração do servidor, lida das variáveis de ambiente (.env.local em desenvolvimento; ver .env.example).
- * Nada tem valor por omissão: uma variável em falta faz o pedido falhar com uma mensagem clara.
+ * Só PUBLIC_REGISTRATION_ENABLED tem valor por omissão (false); qualquer outra em falta faz o pedido falhar com uma mensagem clara.
  * Sem "server-only" porque o proxy também a usa; o browser nunca a importa (regra no eslint.config.mjs).
  */
 export interface AppConfig {
   /** URL base da PREVITA API, sem /api/v1. Só o servidor Next.js a chama; o browser nunca. */
   readonly apiUrl: string;
   readonly apiTimeoutMs: number;
+  /** Serviço público de consulta de identificação angolana; usado exclusivamente no servidor. */
+  readonly angolaIdentityApiUrl: string;
   /** true em produção (HTTPS). false só em desenvolvimento local em http://localhost. */
   readonly secureCookies: boolean;
+  /**
+   * Mostra "Criar organização" (registo público: quem se regista fica ADMIN). Tem de coincidir com
+   * PUBLIC_REGISTRATION_ENABLED da API. É a única variável opcional: ausente = desligado.
+   */
+  readonly publicRegistration: boolean;
 }
 
 function required(name: string): string {
@@ -35,5 +42,15 @@ export function loadConfig(): AppConfig {
     throw new Error("SESSION_COOKIE_SECURE tem de ser true ou false.");
   }
 
-  return { apiUrl, apiTimeoutMs: timeout, secureCookies: secure === "true" };
+  const registration = process.env.PUBLIC_REGISTRATION_ENABLED?.trim() || "false";
+  if (registration !== "true" && registration !== "false") {
+    throw new Error("PUBLIC_REGISTRATION_ENABLED tem de ser true ou false.");
+  }
+
+  const angolaIdentityApiUrl = process.env.BAIKAPAY_IDENTITY_API_URL?.trim() || "https://identidade.baikapay.tech";
+  if (!URL.canParse(angolaIdentityApiUrl) || new URL(angolaIdentityApiUrl).protocol !== "https:") {
+    throw new Error("BAIKAPAY_IDENTITY_API_URL tem de ser um URL HTTPS absoluto.");
+  }
+
+  return { apiUrl, apiTimeoutMs: timeout, angolaIdentityApiUrl, secureCookies: secure === "true", publicRegistration: registration === "true" };
 }

@@ -28,8 +28,9 @@ export class CookieSessionStore implements SessionStore {
     return this.savedTokens !== undefined ? this.savedTokens : decodeSession((await cookies()).get(SessionCookie)?.value);
   }
 
-  async save(tokens: AuthTokens): Promise<void> {
-    (await cookies()).set(SessionCookie, encodeSession(tokens), sessionCookieOptions(tokens, this.secure));
+  async save(tokens: AuthTokens, options?: { readonly persistent?: boolean }): Promise<void> {
+    const persistent = options?.persistent ?? true;
+    (await cookies()).set(SessionCookie, encodeSession(tokens, persistent), sessionCookieOptions(tokens, this.secure, persistent));
     this.savedTokens = tokens;
   }
 

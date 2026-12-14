@@ -14,7 +14,7 @@ export default async function NewCompanyPage() {
   return (
     <>
       <PageHeader title="Nova empresa" description="Registe uma empresa cliente da organização." />
-      <section className="card">
+      <section className="company-registration-panel">
         {can(user, Permissions.CompaniesManage) ? (
           <CompanyForm />
         ) : (

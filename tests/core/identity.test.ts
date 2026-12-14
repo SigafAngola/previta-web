@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { sessionState, validateNewMember, type AuthTokens, type CurrentUser } from "@/core/identity/domain";
+import { sessionState, validateMemberAccess, validateNewMember, type AuthTokens, type CurrentUser } from "@/core/identity/domain";
 import type { AuthGateway, SessionStore } from "@/core/identity/ports";
-import { makeLogin, makeLogout, makeRenewSession, makeSelectTenant } from "@/core/identity/use-cases";
+import { makeChangePassword, makeLogin, makeLogout, makeRegister, makeRenewSession, makeSelectTenant } from "@/core/identity/use-cases";
 import { appError } from "@/core/shared/errors";
 import { fail, ok } from "@/core/shared/result";
 
@@ -20,31 +20,43 @@ const user = (memberships: string[], activeTenantId: string | null = null): Curr
   id: "u1",
   email: "ana@previta.ao",
   displayName: "Ana",
-  platformRole: null,
   activeTenantId,
   permissions: [],
-  memberships: memberships.map((tenantId, i) => ({ membershipId: `m${i}`, tenantId, roles: ["HR_MANAGER"], companyScope: [] })),
+  memberships: memberships.map((tenantId, i) => ({
+    membershipId: `m${i}`,
+    tenantId,
+    tenantName: `Organização ${i + 1}`,
+    tenantCode: `org-${i + 1}`,
+    tenantStatus: "Active",
+    roles: ["OCCUPATIONAL_TECHNICIAN"],
+    companyScope: [],
+  })),
 });
 
 function fakeAuth(overrides: Partial<AuthGateway> = {}): AuthGateway {
   return {
     login: vi.fn(async () => ok(tokens(10))),
+    register: vi.fn(async () => ok(tokens(10))),
     refresh: vi.fn(async () => ok(tokens(10))),
     logout: vi.fn(async () => ok(undefined)),
     logoutAll: vi.fn(async () => ok(undefined)),
     currentUser: vi.fn(async () => ok(user(["t1"]))),
     sessions: vi.fn(async () => ok([])),
     revokeSession: vi.fn(async () => ok(undefined)),
+    changePassword: vi.fn(async () => ok(undefined)),
     ...overrides,
   };
 }
 
-function memorySession(initial: AuthTokens | null = null): SessionStore & { tenant: string | null; saved: AuthTokens | null } {
+function memorySession(
+  initial: AuthTokens | null = null,
+): SessionStore & { tenant: string | null; saved: AuthTokens | null; persistent: boolean | undefined } {
   const store = {
     saved: initial,
     tenant: null as string | null,
+    persistent: undefined as boolean | undefined,
     tokens: async () => store.saved,
-    save: async (t: AuthTokens) => void (store.saved = t),
+    save: async (t: AuthTokens, options?: { readonly persistent?: boolean }) => void ((store.saved = t), (store.persistent = options?.persistent)),
     clear: async () => void ((store.saved = null), (store.tenant = null)),
     activeTenantId: async () => store.tenant,
     setActiveTenantId: async (id: string | null) => void (store.tenant = id),
@@ -74,6 +86,13 @@ describe("login", () => {
     expect(result).toEqual(ok({ next: "home" }));
     expect(session.saved?.accessToken).toBe("at");
     expect(session.tenant).toBe("t1");
+    expect(session.persistent).toBe(true);
+  });
+
+  it("sem \"Manter sessão iniciada\", guarda a sessão só até o browser fechar", async () => {
+    const session = memorySession();
+    await makeLogin({ auth: fakeAuth(), session })("ana@previta.ao", "segredo", false);
+    expect(session.persistent).toBe(false);
   });
 
   it("pede a escolha quando há várias organizações", async () => {
@@ -133,8 +152,91 @@ describe("logout e organização", () => {
 });
 
 describe("validateNewMember", () => {
-  it("exige papéis e password com 12 caracteres", () => {
+  it("exige um papel e password com 12 caracteres", () => {
     const errors = validateNewMember({ email: "a@b.ao", displayName: "Ana", initialPassword: "curta", roles: [], companyScope: [] });
     expect(Object.keys(errors ?? {})).toEqual(["initialPassword", "roles"]);
+  });
+});
+
+describe("papel e empresas do membro (ADR-022)", () => {
+  it.each([
+    [["TENANT_ADMIN", "OCCUPATIONAL_TECHNICIAN"], [], "roles"],
+    [["PLATFORM_SUPER_ADMIN"], [], "roles"],
+    [["TENANT_ADMIN"], ["c1"], "companyScope"],
+    [["COMPANY_ADMIN"], [], "companyScope"],
+  ])("recusa %j com empresas %j", (roles, companyScope, field) => {
+    expect(validateMemberAccess({ roles, companyScope })).toHaveProperty(field);
+  });
+
+  it.each([
+    [["TENANT_ADMIN"], []],
+    [["COMPANY_ADMIN"], ["c1"]],
+    [["OCCUPATIONAL_TECHNICIAN"], []],
+    [["OCCUPATIONAL_TECHNICIAN"], ["c1", "c2"]],
+  ])("aceita %j com empresas %j", (roles, companyScope) => {
+    expect(validateMemberAccess({ roles, companyScope })).toBeNull();
+  });
+});
+
+describe("registo público", () => {
+  const input = {
+    organizationName: "  Clínica Luanda ",
+    displayName: " Ana Silva ",
+    email: " ana@clinica.ao ",
+    password: "Password-forte-1",
+    confirmation: "Password-forte-1",
+  };
+
+  it("valida antes de chamar a API", async () => {
+    const auth = fakeAuth();
+    const result = await makeRegister({ auth, session: memorySession() })({ ...input, organizationName: "", confirmation: "outra" });
+
+    expect(result.ok ? null : Object.keys(result.error.fieldErrors ?? {})).toEqual(["organizationName", "confirmation"]);
+    expect(auth.register).not.toHaveBeenCalled();
+  });
+
+  it("envia os dados limpos sem a confirmação, guarda a sessão e entra na nova organização", async () => {
+    const auth = fakeAuth();
+    const session = memorySession();
+
+    const result = await makeRegister({ auth, session })(input);
+
+    expect(result.ok).toBe(true);
+    expect(auth.register).toHaveBeenCalledWith({
+      organizationName: "Clínica Luanda",
+      displayName: "Ana Silva",
+      email: "ana@clinica.ao",
+      password: "Password-forte-1",
+    });
+    expect(session.saved).not.toBeNull();
+    expect(session.persistent).toBe(true);
+    expect(session.tenant).toBe("t1");
+  });
+
+  it("devolve o email repetido da API sem guardar sessão", async () => {
+    const auth = fakeAuth({ register: vi.fn(async () => fail(appError("IDENTITY.USER.EMAIL_TAKEN", "x", { status: 409 }))) });
+    const session = memorySession();
+
+    const result = await makeRegister({ auth, session })(input);
+
+    expect(result.ok ? null : result.error.code).toBe("IDENTITY.USER.EMAIL_TAKEN");
+    expect(session.saved).toBeNull();
+  });
+});
+
+describe("mudar palavra-passe", () => {
+  it("valida antes de chamar a API e não envia a confirmação", async () => {
+    const auth = fakeAuth();
+    const change = makeChangePassword({ auth });
+
+    const mismatch = await change({ currentPassword: "Actual-123456", newPassword: "Nova-Password-1", confirmation: "outra" });
+    const same = await change({ currentPassword: "Actual-123456", newPassword: "Actual-123456", confirmation: "Actual-123456" });
+    const valid = await change({ currentPassword: "Actual-123456", newPassword: "Nova-Password-1", confirmation: "Nova-Password-1" });
+
+    expect(mismatch.ok ? null : mismatch.error.fieldErrors).toHaveProperty("confirmation");
+    expect(same.ok ? null : same.error.fieldErrors).toHaveProperty("newPassword");
+    expect(valid.ok).toBe(true);
+    expect(auth.changePassword).toHaveBeenCalledOnce();
+    expect(auth.changePassword).toHaveBeenCalledWith("Actual-123456", "Nova-Password-1");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeSession, decodeTenant, encodeSession, sessionCookieOptions } from "@/adapters/session/session-cookies";
+import { decodeSession, decodeTenant, encodeSession, readSession, sessionCookieOptions } from "@/adapters/session/session-cookies";
 import type { AuthTokens } from "@/core/identity/domain";
 
 const tokens: AuthTokens = {
@@ -29,6 +29,15 @@ describe("cookies de sessão", () => {
       path: "/",
       expires: tokens.refreshTokenExpiresAt,
     });
+  });
+
+  it("guarda se a sessão sobrevive ao fecho do browser", () => {
+    expect(readSession(encodeSession(tokens))).toEqual({ tokens, persistent: true });
+    expect(readSession(encodeSession(tokens, false))).toEqual({ tokens, persistent: false });
+  });
+
+  it("sem \"Manter sessão iniciada\", o cookie não tem data de expiração (acaba quando o browser fecha)", () => {
+    expect(sessionCookieOptions(tokens, true, false)).toEqual({ httpOnly: true, sameSite: "lax", secure: true, path: "/" });
   });
 
   it("só aceita GUIDs como organização activa", () => {

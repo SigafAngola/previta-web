@@ -4,19 +4,28 @@ import {
   mustChooseTenant,
   sessionState,
   validateCredentials,
+  validateMemberAccess,
   validateNewMember,
+  validatePasswordChange,
+  validateRegistration,
   type AuthTokens,
   type CurrentUser,
   type Member,
+  type MemberAccess,
   type NewMember,
+  type PasswordChange,
+  type Registration,
 } from "./domain";
 import type { AuthGateway, MemberListQuery, MemberRepository, SessionStore } from "./ports";
 
 export type LoginOutcome = { readonly next: "home" } | { readonly next: "choose-tenant" };
 
-/** Inicia sessão, guarda os tokens e diz se o utilizador tem de escolher a organização. */
+/**
+ * Inicia sessão, guarda os tokens e diz se o utilizador tem de escolher a organização.
+ * `remember` = "Manter sessão iniciada": sem ele, a sessão acaba quando o browser fecha.
+ */
 export function makeLogin(deps: { auth: AuthGateway; session: SessionStore }) {
-  return async (email: string, password: string): Promise<Result<LoginOutcome>> => {
+  return async (email: string, password: string, remember = true): Promise<Result<LoginOutcome>> => {
     const invalid = validateCredentials(email, password);
     if (invalid) {
       return fail(validationError(invalid));
@@ -27,7 +36,7 @@ export function makeLogin(deps: { auth: AuthGateway; session: SessionStore }) {
       return tokens;
     }
 
-    await deps.session.save(tokens.value);
+    await deps.session.save(tokens.value, { persistent: remember });
     await deps.session.setActiveTenantId(null);
 
     const user = await deps.auth.currentUser();
@@ -40,6 +49,31 @@ export function makeLogin(deps: { auth: AuthGateway; session: SessionStore }) {
     }
 
     return ok(mustChooseTenant(user.value) ? { next: "choose-tenant" } : { next: "home" });
+  };
+}
+
+/** Cria a organização e entra logo nela, como administrador. A sessão fica guardada ("manter sessão iniciada"). */
+export function makeRegister(deps: { auth: AuthGateway; session: SessionStore }) {
+  return async (input: Registration): Promise<Result<void>> => {
+    const invalid = validateRegistration(input);
+    if (invalid) {
+      return fail(validationError(invalid));
+    }
+
+    const tokens = await deps.auth.register({
+      organizationName: input.organizationName.trim(),
+      displayName: input.displayName.trim(),
+      email: input.email.trim(),
+      password: input.password,
+    });
+    if (!tokens.ok) {
+      return tokens;
+    }
+
+    await deps.session.save(tokens.value, { persistent: true });
+    const user = await deps.auth.currentUser();
+    await deps.session.setActiveTenantId(user.ok && user.value.memberships.length === 1 ? user.value.memberships[0].tenantId : null);
+    return ok(undefined);
   };
 }
 
@@ -123,5 +157,28 @@ export function makeAddMember(deps: { members: MemberRepository }) {
       return fail(validationError(invalid));
     }
     return deps.members.add({ ...input, email: input.email.trim(), displayName: input.displayName.trim() });
+  };
+}
+
+export function makeGetMember(deps: { members: MemberRepository }) {
+  return (membershipId: string) => deps.members.get(membershipId);
+}
+
+export function makeChangeMemberAccess(deps: { members: MemberRepository }) {
+  return async (membershipId: string, access: MemberAccess, expectedVersion?: number): Promise<Result<Member>> => {
+    const invalid = validateMemberAccess(access);
+    return invalid ? fail(validationError(invalid)) : deps.members.changeAccess(membershipId, access, expectedVersion);
+  };
+}
+
+export function makeRevokeMember(deps: { members: MemberRepository }) {
+  return (membershipId: string, expectedVersion?: number) => deps.members.revoke(membershipId, expectedVersion);
+}
+
+/** Muda a própria password. A confirmação só se verifica aqui; a API recebe a actual e a nova. */
+export function makeChangePassword(deps: { auth: AuthGateway }) {
+  return async (input: PasswordChange): Promise<Result<void>> => {
+    const invalid = validatePasswordChange(input);
+    return invalid ? fail(validationError(invalid)) : deps.auth.changePassword(input.currentPassword, input.newPassword);
   };
 }

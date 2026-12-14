@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PrevitaHttpClient } from "@/adapters/previta-api/http-client";
-import { ApiCompanyRepository } from "@/adapters/previta-api/repositories";
+import { ApiAuthGateway, ApiCompanyRepository } from "@/adapters/previta-api/repositories";
 
 function client(response: Response | Error, credentials = true) {
   const fetchMock = vi.fn<(url: string | URL | Request, init?: RequestInit) => Promise<Response>>(async () => {
@@ -75,5 +75,40 @@ describe("PrevitaHttpClient", () => {
   it("aceita 204 sem corpo", async () => {
     const { http } = client(new Response(null, { status: 204 }));
     expect(await http.post("/auth/logout")).toEqual({ ok: true, value: undefined });
+  });
+});
+
+describe("PrevitaHttpClient: concorrência e dispositivo", () => {
+  it("envia If-Match com a versão e o User-Agent do browser", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ id: "1" }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const client = new PrevitaHttpClient({ baseUrl: "http://api", timeoutMs: 5000, fetch, userAgent: async () => "Firefox/140" });
+
+    await client.patch("/companies/1", { name: "X" }, { ifMatch: 3 });
+
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const headers = new Headers(init.headers);
+    expect(url).toBe("http://api/api/v1/companies/1");
+    expect(init.method).toBe("PATCH");
+    expect(headers.get("If-Match")).toBe('"3"');
+    expect(headers.get("User-Agent")).toBe("Firefox/140");
+  });
+});
+
+describe("ApiAuthGateway.sessions", () => {
+  const session = { id: "s1", startedAt: "2026-12-01T08:00:00Z", lastUsedAt: "2026-12-14T08:00:00Z", expiresAt: "2026-12-31T08:00:00Z", userAgent: "Firefox", current: true };
+
+  it("lê a página da API (a página Conta partia com a.map is not a function)", async () => {
+    const { http, fetchMock } = client(json({ items: [session], page: 1, pageSize: 100, totalCount: 1, totalPages: 1, hasNextPage: false }));
+    const result = await new ApiAuthGateway(http).sessions();
+
+    expect(result.ok && result.value.map((s) => s.id)).toEqual(["s1"]);
+    expect(String(fetchMock.mock.calls[0][0])).toBe("http://api.test/api/v1/auth/sessions?page=1&pageSize=100&sort=-lastUsedAt");
+  });
+
+  it("aceita também a lista simples", async () => {
+    const { http } = client(json([session]));
+    const result = await new ApiAuthGateway(http).sessions();
+
+    expect(result.ok && result.value[0]?.current).toBe(true);
   });
 });

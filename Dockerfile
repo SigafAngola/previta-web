@@ -15,8 +15,10 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Identificador desta build (ver deploymentId no next.config.ts). Por omissão, a data e hora do build.
+ARG NEXT_DEPLOYMENT_ID
 # public/ é opcional no projecto; garante que existe para o COPY do runtime.
-RUN mkdir -p public && npm run build
+RUN mkdir -p public && NEXT_DEPLOYMENT_ID="${NEXT_DEPLOYMENT_ID:-$(date -u +%Y%m%d%H%M%S)}" npm run build
 
 FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app
