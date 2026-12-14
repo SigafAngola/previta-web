@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { AppError } from "@/core/shared/errors";
 import type { Page } from "@/core/shared/paging";
 import { errorMessage } from "./error-messages";
+import { SearchIcon } from "./icons";
 
 type Params = Readonly<Record<string, string | undefined>>;
 
@@ -33,22 +34,70 @@ interface FilterBarProps {
   readonly basePath: string;
   readonly q?: string;
   readonly searchLabel: string;
+  /** Botões de acção (novo registo, etc.), à esquerda, como numa barra de ferramentas. */
+  readonly actions?: ReactNode;
   readonly children?: ReactNode;
 }
 
-/** Pesquisa e filtros por GET: o estado fica no URL, por isso dá para partilhar e voltar atrás. */
-export function FilterBar({ basePath, q, searchLabel, children }: FilterBarProps) {
+/**
+ * Barra de ferramentas da listagem: acções à esquerda, pesquisa e filtros à direita.
+ * Os filtros vão por GET: o estado fica no URL, por isso dá para partilhar e voltar atrás.
+ */
+export function FilterBar({ basePath, q, searchLabel, actions, children }: FilterBarProps) {
   return (
-    <form className="filter-bar" action={basePath} role="search">
-      <div className="field field-inline">
-        <label htmlFor="q">{searchLabel}</label>
-        <input id="q" name="q" type="search" defaultValue={q} maxLength={100} />
-      </div>
-      {children}
-      <button type="submit" className="button">
-        Filtrar
-      </button>
-    </form>
+    <div className="toolbar">
+      {actions && <div className="toolbar-actions">{actions}</div>}
+      <form className="filter-bar" action={basePath} role="search">
+        <div className="field field-inline search-field">
+          <label htmlFor="q" className="visually-hidden">
+            {searchLabel}
+          </label>
+          <span className="input-icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input id="q" name="q" type="search" defaultValue={q} maxLength={100} placeholder={searchLabel} />
+        </div>
+        {children}
+        <button type="submit" className="button">
+          Filtrar
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/** Separadores de estado (Todas, Activas, ...): um clique filtra, sem abrir listas. Mantém a pesquisa e a ordenação. */
+export function StatusTabs({
+  basePath,
+  params,
+  value,
+  allLabel,
+  options,
+  label,
+  name = "status",
+}: {
+  readonly basePath: string;
+  readonly params: Params;
+  readonly value?: string;
+  readonly allLabel: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly label: string;
+  /** Parâmetro do endereço que os separadores mudam (por omissão, status). */
+  readonly name?: string;
+}) {
+  const tabs = [{ value: undefined, label: allLabel }, ...options];
+  return (
+    <nav className="segmented" aria-label={label}>
+      {tabs.map((tab) => (
+        <Link
+          key={tab.label}
+          href={hrefWith(basePath, params, { [name]: tab.value, page: undefined })}
+          aria-current={value === tab.value ? "page" : undefined}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -57,17 +106,22 @@ export function SelectFilter({
   label,
   value,
   options,
+  allLabel = `${label}: todos`,
 }: {
   readonly name: string;
   readonly label: string;
   readonly value?: string;
   readonly options: readonly { readonly value: string; readonly label: string }[];
+  /** Texto da opção sem filtro (ex.: "Todas as empresas"). */
+  readonly allLabel?: string;
 }) {
   return (
     <div className="field field-inline">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={name} className="visually-hidden">
+        {label}
+      </label>
       <select id={name} name={name} defaultValue={value ?? ""}>
-        <option value="">Todos</option>
+        <option value="">{allLabel}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -156,7 +210,9 @@ export function StatusBadge({ status }: { readonly status: string }) {
 }
 
 const dateFormat = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Luanda" });
+const preciseFormat = new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "medium", timeZone: "Africa/Luanda" });
 
-export function DateTime({ value }: { readonly value: Date }) {
-  return <time dateTime={value.toISOString()}>{dateFormat.format(value)}</time>;
+/** Data e hora de Luanda; `precise` mostra os segundos (útil no suporte, para cruzar com o relato do utilizador). */
+export function DateTime({ value, precise = false }: { readonly value: Date; readonly precise?: boolean }) {
+  return <time dateTime={value.toISOString()}>{(precise ? preciseFormat : dateFormat).format(value)}</time>;
 }

@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PrevitaHttpClient } from "@/adapters/previta-api/http-client";
 import { ApiAuthGateway } from "@/adapters/previta-api/repositories";
 import {
-  decodeSession,
   encodeSession,
+  readSession,
   SessionCookie,
   sessionCookieOptions,
   TenantCookie,
@@ -20,7 +20,7 @@ import { makeRenewSession, type RenewOutcome } from "@/core/identity/use-cases";
  * Isto é só a verificação optimista: quem autoriza é sempre a API, em cada pedido.
  */
 
-const PublicPaths = ["/login"];
+const PublicPaths = ["/login", "/registar", "/recuperar-password"];
 
 // O refresh token só pode ser usado uma vez: reutilizá-lo revoga a sessão na API. Pedidos em paralelo com o mesmo
 // token (navegação e prefetch) partilham a mesma renovação. Funciona dentro de um processo; com várias réplicas
@@ -67,7 +67,8 @@ function endSession(response: NextResponse): NextResponse {
 
 export async function proxy(request: NextRequest) {
   const isPublic = PublicPaths.includes(request.nextUrl.pathname);
-  const tokens = decodeSession(request.cookies.get(SessionCookie)?.value);
+  const stored = readSession(request.cookies.get(SessionCookie)?.value);
+  const tokens = stored?.tokens ?? null;
 
   if (!tokens) {
     return isPublic ? NextResponse.next() : endSession(toLogin(request));
@@ -88,10 +89,12 @@ export async function proxy(request: NextRequest) {
   }
 
   // A página lê os cookies do pedido: actualiza-os já, além de os mandar ao browser na resposta.
-  const value = encodeSession(outcome.tokens);
+  // A renovação mantém a escolha do login ("Manter sessão iniciada").
+  const persistent = stored?.persistent ?? true;
+  const value = encodeSession(outcome.tokens, persistent);
   request.cookies.set(SessionCookie, value);
   const response = NextResponse.next({ request: { headers: request.headers } });
-  response.cookies.set(SessionCookie, value, sessionCookieOptions(outcome.tokens, loadConfig().secureCookies));
+  response.cookies.set(SessionCookie, value, sessionCookieOptions(outcome.tokens, loadConfig().secureCookies, persistent));
   return response;
 }
 

@@ -1,8 +1,11 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { container } from "@/composition/container";
+import { loadConfig } from "@/composition/config";
+import { ThemeCookie } from "./_lib/theme";
 import { redirectOnAuthError } from "./_lib/session";
 import { text } from "./_lib/form-data";
 
@@ -33,4 +36,16 @@ export async function revokeSessionAction(form: FormData): Promise<void> {
     redirectOnAuthError(result.error);
   }
   revalidatePath("/conta");
+}
+
+/** Guarda o tema escolhido durante um ano. Gravar o cookie numa Server Action volta a desenhar a página. */
+export async function setThemeAction(form: FormData): Promise<void> {
+  const theme = text(form, "theme") === "dark" ? "dark" : "light";
+  (await cookies()).set(ThemeCookie, theme, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: loadConfig().secureCookies,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
 }

@@ -21,21 +21,35 @@ interface StoredSession {
   readonly rt: string;
   readonly rtExp: string;
   readonly sid: string;
+  /** 0 = só até o browser fechar. Ausente = persistente (cookies anteriores a "Manter sessão iniciada"). */
+  readonly p?: 0;
 }
 
-export function encodeSession(tokens: AuthTokens): string {
+/** Sessão guardada no cookie: os tokens e se sobrevive ao fecho do browser. */
+export interface StoredSessionState {
+  readonly tokens: AuthTokens;
+  readonly persistent: boolean;
+}
+
+export function encodeSession(tokens: AuthTokens, persistent = true): string {
   const stored: StoredSession = {
     at: tokens.accessToken,
     atExp: tokens.accessTokenExpiresAt.toISOString(),
     rt: tokens.refreshToken,
     rtExp: tokens.refreshTokenExpiresAt.toISOString(),
     sid: tokens.sessionId,
+    ...(persistent ? {} : { p: 0 as const }),
   };
   return Buffer.from(JSON.stringify(stored), "utf8").toString("base64url");
 }
 
 /** Um cookie ilegível ou adulterado conta como sessão inexistente. */
 export function decodeSession(value: string | undefined): AuthTokens | null {
+  return readSession(value)?.tokens ?? null;
+}
+
+/** Como decodeSession, mas diz também se a sessão é persistente (o proxy precisa disso ao renovar). */
+export function readSession(value: string | undefined): StoredSessionState | null {
   if (!value) {
     return null;
   }
@@ -51,15 +65,21 @@ export function decodeSession(value: string | undefined): AuthTokens | null {
       refreshTokenExpiresAt: new Date(stored.rtExp),
       sessionId: stored.sid,
     };
-    return Number.isNaN(tokens.accessTokenExpiresAt.getTime()) || Number.isNaN(tokens.refreshTokenExpiresAt.getTime()) ? null : tokens;
+    return Number.isNaN(tokens.accessTokenExpiresAt.getTime()) || Number.isNaN(tokens.refreshTokenExpiresAt.getTime())
+      ? null
+      : { tokens, persistent: stored.p !== 0 };
   } catch {
     return null;
   }
 }
 
-/** O cookie da sessão vive tanto como o refresh token; depois disso é preciso novo login. */
-export function sessionCookieOptions(tokens: AuthTokens, secure: boolean): CookieOptions {
-  return { httpOnly: true, sameSite: "lax", secure, path: "/", expires: tokens.refreshTokenExpiresAt };
+/**
+ * Persistente: o cookie vive tanto como o refresh token; depois disso é preciso novo login.
+ * Não persistente: cookie de sessão do browser, apagado quando o browser fecha.
+ */
+export function sessionCookieOptions(tokens: AuthTokens, secure: boolean, persistent = true): CookieOptions {
+  const base = { httpOnly: true, sameSite: "lax", secure, path: "/" } as const;
+  return persistent ? { ...base, expires: tokens.refreshTokenExpiresAt } : base;
 }
 
 export function tenantCookieOptions(secure: boolean): CookieOptions {

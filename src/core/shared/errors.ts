@@ -25,6 +25,9 @@ export const ErrorCodes = {
   TenantNotMember: "TENANT.NOT_MEMBER",
   TenantInactive: "TENANT.INACTIVE",
   RateLimited: "REQUEST.RATE_LIMITED",
+  // Concorrência optimista: o registo mudou desde que a página o leu (If-Match).
+  VersionMismatch: "CONCURRENCY.VERSION_MISMATCH",
+  Conflict: "CONCURRENCY.CONFLICT",
   // Erros do lado do cliente, sem resposta da API.
   Network: "CLIENT.NETWORK",
   Timeout: "CLIENT.TIMEOUT",

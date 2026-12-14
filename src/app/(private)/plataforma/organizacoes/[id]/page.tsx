@@ -64,8 +64,11 @@ export default async function TenantPage({ params, searchParams }: Props) {
 
       <section className="card">
         <h2>Adicionar membro</h2>
-        <p className="muted">Normalmente o primeiro membro é o Administrador da organização, que depois gere o resto da equipa.</p>
-        <MemberForm action={addTenantMemberAction} cancelHref="/plataforma" hidden={{ tenantId: tenant.id }} />
+        <p className="muted">
+          Normalmente o primeiro membro é o Administrador da organização, que depois gere o resto da equipa. Uma organização nova fica
+          suspensa até o administrador submeter a licença em Licenças.
+        </p>
+        <MemberForm action={addTenantMemberAction} cancelHref="/plataforma" companies={[]} canGrantAdmin scopedEditor={false} hidden={{ tenantId: tenant.id }} />
       </section>
     </>
   );

@@ -1,4 +1,7 @@
-# Só o frontend. A API (previta-api) tem de estar a correr na rede ${INFRA_NETWORK}:
+# Só o frontend. A API é externa: o container chama-a pelo URL em PREVITA_API_URL (a API que está no ar),
+# como qualquer outro cliente. Não entra em nenhuma rede Docker do previta-api.
+# Usa a rede da própria máquina (network_mode: host): "localhost" no container é esta máquina, por isso
+# PREVITA_API_URL=http://localhost:8080 chega a uma API local publicada só em 127.0.0.1, e um URL público funciona igual.
 #   docker compose up -d --build
 # Todos os valores vêm do .env (ver .env.example). Uma variável em falta faz o compose falhar.
 name: previta-web
@@ -10,13 +13,17 @@ services:
       context: .
       target: runtime
     restart: unless-stopped
+    network_mode: host
     environment:
+      # Com a rede da máquina não há mapeamento de portas: o Next escuta directamente em BIND_ADDRESS:WEB_HOST_PORT.
+      HOSTNAME: ${BIND_ADDRESS:?defina BIND_ADDRESS}
+      PORT: ${WEB_HOST_PORT:?defina WEB_HOST_PORT}
       PREVITA_API_URL: ${PREVITA_API_URL:?defina PREVITA_API_URL}
       PREVITA_API_TIMEOUT_MS: ${PREVITA_API_TIMEOUT_MS:?defina PREVITA_API_TIMEOUT_MS}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:?defina SESSION_COOKIE_SECURE (true ou false)}
-    ports:
-      - "${BIND_ADDRESS:?defina BIND_ADDRESS}:${WEB_HOST_PORT:?defina WEB_HOST_PORT}:3000"
-    networks: [infra]
+      BAIKAPAY_IDENTITY_API_URL: ${BAIKAPAY_IDENTITY_API_URL:-https://identidade.baikapay.tech}
+      # Registo público de organizações; desligado se não estiver definido (igual à API).
+      PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
     # Sistema de ficheiros só de leitura, sem capacidades Linux e sem escalada de privilégios.
     read_only: true
     tmpfs:
@@ -31,8 +38,3 @@ services:
       options:
         max-size: ${LOG_MAX_SIZE:?defina LOG_MAX_SIZE}
         max-file: ${LOG_MAX_FILE:?defina LOG_MAX_FILE}
-
-networks:
-  infra:
-    external: true
-    name: ${INFRA_NETWORK:?defina INFRA_NETWORK}
