@@ -149,17 +149,39 @@ export function SortHeader({ label, field, basePath, params }: { readonly label:
 }
 
 export function Pagination<T>({ page, basePath, params }: { readonly page: Page<T>; readonly basePath: string; readonly params: Params }) {
-  if (page.totalPages <= 1) {
-    return <p className="muted pagination-summary">{countLabel(page.totalCount)}</p>;
-  }
+  const totalPages = Math.max(page.totalPages, 1);
+  const nearbyPages = page.page <= 3
+    ? Array.from({ length: Math.min(5, totalPages) }, (_, index) => index + 1)
+    : page.page >= totalPages - 2
+      ? Array.from({ length: Math.min(5, totalPages) }, (_, index) => totalPages - Math.min(5, totalPages) + index + 1)
+      : [1, page.page - 1, page.page, page.page + 1, totalPages];
+  const visiblePages = [...new Set(nearbyPages)]
+    .filter((number) => number >= 1 && number <= totalPages)
+    .sort((a, b) => a - b);
+  const preservedParams = { ...params, pageSize: String(page.pageSize) };
+  const firstItem = page.totalCount === 0 ? 0 : (page.page - 1) * page.pageSize + 1;
+  const lastItem = Math.min(page.page * page.pageSize, page.totalCount);
+
   return (
     <nav className="pagination" aria-label="Paginação">
+      <form className="pagination-size" action={basePath} method="get">
+        {Object.entries(params).filter(([key, value]) => key !== "page" && key !== "pageSize" && value).map(([key, value]) => (
+          <input key={key} type="hidden" name={key} value={value} />
+        ))}
+        <label htmlFor="pageSize">Linhas por página</label>
+        <select id="pageSize" name="pageSize" defaultValue={String(page.pageSize)}>
+          {[...new Set([10, 20, 50, 100, page.pageSize])].sort((a, b) => a - b).map((size) => (
+            <option key={size} value={size}>{size}</option>
+          ))}
+        </select>
+        <button type="submit" className="button">Aplicar</button>
+      </form>
       <p className="muted pagination-summary">
-        Página {page.page} de {page.totalPages} · {countLabel(page.totalCount)}
+        {firstItem}–{lastItem} de {page.totalCount.toLocaleString("pt-PT")} · Página {page.page} de {totalPages}
       </p>
       <div className="pagination-links">
         {page.page > 1 ? (
-          <Link className="button" href={hrefWith(basePath, params, { page: String(page.page - 1) })} rel="prev">
+          <Link className="button" href={hrefWith(basePath, preservedParams, { page: String(page.page - 1) })} rel="prev">
             Anterior
           </Link>
         ) : (
@@ -167,22 +189,26 @@ export function Pagination<T>({ page, basePath, params }: { readonly page: Page<
             Anterior
           </span>
         )}
+        <div className="pagination-pages" aria-label="Páginas">
+          {visiblePages.map((number, index) => (
+            <span className="pagination-page-group" key={number}>
+              {index > 0 && visiblePages[index - 1] < number - 1 && <span className="pagination-ellipsis" aria-hidden="true">…</span>}
+              {number === page.page ? (
+                <span className="button pagination-current" aria-current="page">{number}</span>
+              ) : (
+                <Link className="button" href={hrefWith(basePath, preservedParams, { page: number === 1 ? undefined : String(number) })}>{number}</Link>
+              )}
+            </span>
+          ))}
+        </div>
         {page.hasNextPage ? (
-          <Link className="button" href={hrefWith(basePath, params, { page: String(page.page + 1) })} rel="next">
-            Seguinte
-          </Link>
+          <Link className="button" href={hrefWith(basePath, preservedParams, { page: String(page.page + 1) })} rel="next">Próxima</Link>
         ) : (
-          <span className="button" aria-disabled="true">
-            Seguinte
-          </span>
+          <span className="button" aria-disabled="true">Próxima</span>
         )}
       </div>
     </nav>
   );
-}
-
-function countLabel(count: number): string {
-  return count === 1 ? "1 resultado" : `${count.toLocaleString("pt-PT")} resultados`;
 }
 
 export function EmptyState({ title, children }: { readonly title: string; readonly children?: ReactNode }) {

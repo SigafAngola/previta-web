@@ -57,7 +57,7 @@ npm run build
 | `/organizacao` | — / `org.organization.manage` | Dados da organização activa, mudar o nome (Administrador) e escolha entre organizações |
 | `/` | — | Painel com totais de empresas, trabalhadores e membros |
 | `/empresas`, `/empresas/nova`, `/empresas/[id]` | `org.companies.read` / `.manage` | Listagem; registo; detalhe com o limite de trabalhadores (`org.companies.limits.manage`, só Administrador) |
-| `/trabalhadores`, `/trabalhadores/novo`, `/trabalhadores/novo/em-massa`, `/trabalhadores/[id]` | `org.workers.read` / `.manage` | Listagem por empresa e estado; admissão individual ou importação em massa por CSV preenchido a partir do modelo (Nome, Documento e Função); edição, desactivar e reactivar |
+| `/trabalhadores`, `/trabalhadores/novo`, `/trabalhadores/novo/em-massa`, `/trabalhadores/[id]` | `org.workers.read` / `.manage` | Listagem com filtros por coluna, exportação CSV e paginação; admissão individual ou em massa com modelo CSV compatível com Excel e dados pessoais completos |
 | `/membros`, `/membros/novo`, `/membros/[id]` | `identity.members.read` / `.manage` | Membros com um papel (Administrador, Gestor ou Utilizador) e as empresas a que têm acesso |
 | `/suporte` | `org.support.read` | Encontrar um erro pela "Referência" mostrada ao utilizador, e erros recentes da organização |
 | `/conta` | — | Perfil, sessões activas, terminar sessões |

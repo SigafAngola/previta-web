@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { ChoiceList, FormAlert, SelectField, SubmitButton } from "./form";
-import { initialFormState, type FormState } from "./form-state";
+import { useActionState, useState } from "react";
+import { ChoiceList, FormAlert, SubmitButton } from "./form";
+import { fieldError, initialFormState, type FormState } from "./form-state";
 
 export function ExamRequestForm({
   action,
@@ -19,10 +19,46 @@ export function ExamRequestForm({
   readonly canSchedule: boolean;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
+  const [workerSearch, setWorkerSearch] = useState("");
+  const [selectedWorkerId, setSelectedWorkerId] = useState(workerId ?? "");
+  const workerError = fieldError(state, "workerId");
+  const selectedWorker = workers.find((worker) => worker.value === selectedWorkerId);
+  const matchingWorkers = workers.filter((worker) =>
+    worker.label.toLocaleLowerCase("pt").includes(workerSearch.trim().toLocaleLowerCase("pt")),
+  );
+  const visibleWorkers = selectedWorker && !matchingWorkers.some((worker) => worker.value === selectedWorker.value)
+    ? [selectedWorker, ...matchingWorkers]
+    : matchingWorkers;
+
   return (
     <form action={formAction} className="form exam-request-form">
       <FormAlert state={state} />
-      <SelectField name="workerId" label="Trabalhador" state={state} options={workers} placeholder="Seleccione o trabalhador" defaultValue={workerId} required />
+      <div className="field worker-picker">
+        <label htmlFor="workerSearch">Pesquisar trabalhador</label>
+        <input
+          id="workerSearch"
+          type="search"
+          value={workerSearch}
+          onChange={(event) => setWorkerSearch(event.target.value)}
+          placeholder="Nome ou número do BI"
+          autoComplete="off"
+        />
+        <label htmlFor="workerId">Trabalhador</label>
+        <select
+          id="workerId"
+          name="workerId"
+          value={selectedWorkerId}
+          onChange={(event) => setSelectedWorkerId(event.target.value)}
+          required
+          aria-invalid={workerError ? true : undefined}
+          aria-describedby={workerError ? "workerId-error" : undefined}
+        >
+          <option value="">Seleccione o trabalhador</option>
+          {visibleWorkers.map((worker) => <option key={worker.value} value={worker.value}>{worker.label}</option>)}
+        </select>
+        {visibleWorkers.length === 0 && <p className="field-hint">Nenhum trabalhador corresponde à pesquisa.</p>}
+        {workerError && <p className="field-error" id="workerId-error">{workerError}</p>}
+      </div>
       <div className="field">
         <label htmlFor="kind">Tipo de exame</label>
         <select id="kind" name="kind" defaultValue="Admission" required>

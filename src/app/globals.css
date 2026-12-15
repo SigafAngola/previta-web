@@ -280,6 +280,17 @@ p {
   white-space: nowrap;
 }
 
+.topbar-section {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.topbar-separator {
+  margin: 0 0.45rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
 .topbar-end {
   display: flex;
   align-items: center;
@@ -1336,6 +1347,21 @@ p {
   font-size: 0.82rem;
 }
 
+.worker-form-section {
+  margin: 1rem 0 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.worker-form-section:first-child {
+  margin-top: 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -1724,6 +1750,53 @@ p {
   overflow-x: auto;
 }
 
+.worker-table {
+  min-width: 940px;
+}
+
+.worker-table thead tr:first-child th {
+  background: var(--color-surface-muted);
+}
+
+.worker-table .sort-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.worker-filter-row th {
+  padding: 0.45rem;
+  border-bottom-width: 2px;
+  background: var(--color-surface-muted);
+}
+
+.worker-filter-row input,
+.worker-filter-row select {
+  width: 100%;
+  min-width: 6rem;
+  min-height: 34px;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.worker-filter-row input:focus,
+.worker-filter-row select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary-soft);
+}
+
+.worker-filter-button {
+  min-height: 34px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.78rem;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -1812,10 +1885,12 @@ a.cell-title:hover {
   gap: 1rem;
   margin-top: 1rem;
   flex-wrap: wrap;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
 }
 
 .pagination-summary {
-  margin: 0.9rem 0 0;
+  margin: 0;
   font-size: 0.875rem;
 }
 
@@ -1823,9 +1898,54 @@ a.cell-title:hover {
   margin: 0;
 }
 
+.pagination-size {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.pagination-size select {
+  min-height: 36px;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
 .pagination-links {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.pagination-pages,
+.pagination-page-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pagination-links .button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0.35rem 0.65rem;
+}
+
+.pagination-links .pagination-current {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-weight: 700;
+}
+
+.pagination-ellipsis {
+  padding: 0 0.15rem;
+  color: var(--color-text-muted);
 }
 
 /* ---------- Login ---------- */
@@ -2888,3 +3008,9 @@ a.stat-tile:hover {
 .compliance-good .compliance-level, .compliance-good .compliance-bar { color: var(--color-success); }
 .compliance-warning .compliance-level, .compliance-warning .compliance-bar { color: var(--color-warning-strong); }
 .compliance-danger .compliance-level, .compliance-danger .compliance-bar { color: var(--color-danger); }
+
+/* Lista de empresas: logótipo em miniatura ao lado do nome. */
+.company-cell { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; }
+.company-cell:hover .cell-title { text-decoration: underline; }
+.company-thumb { width: 36px; height: 36px; flex: none; border-radius: 9px; object-fit: cover; background: var(--color-surface-muted, #e8eeec); }
+.company-thumb-empty { display: inline-grid; place-items: center; font-weight: 600; color: var(--color-text-muted); }

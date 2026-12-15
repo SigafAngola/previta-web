@@ -46,14 +46,14 @@ export function BulkWorkerForm({ action, companies, companyId }: BulkWorkerFormP
           id="rows"
           name="rows"
           rows={8}
-          placeholder={"Nome;Documento;Função\nMaria João;BI123456;Enfermeira\nJoão Silva;BI789012;Técnico"}
+          placeholder={"Nome;BI;Género;Data de nascimento;Morada;Função;Telefone;Email;Nº colaborador\nMaria João;005432178LA041;F;17/05/1990;Ingombota, Luanda;Enfermeira;+244 923 000 101;;EMP-0001"}
         />
       </div>
 
       <div className="bulk-template">
         <div>
           <strong>Modelo de importação</strong>
-          <p className="muted">Preencha uma linha por colaborador. Nome é obrigatório; Documento e Função são opcionais. Depois carregue o CSV preenchido acima.</p>
+          <p className="muted">Uma linha por colaborador. Obrigatórios: Nome, BI, Género (M ou F), Data de nascimento (DD/MM/AAAA) e Morada. Opcionais: Função, Telefone, Email e Nº colaborador. As linhas incompletas não são importadas e ficam contadas como falhas.</p>
         </div>
         <a className="button" href="/modelos/modelo-colaboradores.csv" download="modelo-colaboradores.csv">
           Descarregar modelo

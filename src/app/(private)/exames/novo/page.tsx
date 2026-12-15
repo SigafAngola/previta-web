@@ -17,17 +17,25 @@ export default async function NewExamPage({ searchParams }: Props) {
   const [user, raw] = await Promise.all([requireUser(), searchParams]);
   if (!can(user, Permissions.ClinicalExamsManage)) redirect("/exames");
 
+  const app = container();
   const [workersResult, typesResult] = await Promise.all([
-    container().listWorkers({ page: 1, pageSize: MaxPageSize, status: "Active", sort: "fullName" }),
-    container().listExamTypes({ page: 1, pageSize: MaxPageSize, status: "Active", sort: "name" }),
+    app.listWorkers({ page: 1, pageSize: MaxPageSize, status: "Active", sort: "fullName" }),
+    app.listExamTypes({ page: 1, pageSize: MaxPageSize, status: "Active", sort: "name" }),
   ]);
   const workers = checked(workersResult);
   const types = checked(typesResult);
   if (!workers.ok) return <ErrorState error={workers.error} />;
   if (!types.ok) return <ErrorState error={types.error} />;
 
+  const allWorkers = [...workers.value.items];
+  for (let page = 2; page <= workers.value.totalPages; page += 1) {
+    const nextPage = checked(await app.listWorkers({ page, pageSize: MaxPageSize, status: "Active", sort: "fullName" }));
+    if (!nextPage.ok) return <ErrorState error={nextPage.error} />;
+    allWorkers.push(...nextPage.value.items);
+  }
+
   const workerId = typeof raw.workerId === "string" ? raw.workerId : undefined;
-  const workerOptions = workers.value.items.map((worker) => ({ value: worker.id, label: `${worker.fullName}${worker.documentNumber ? ` — ${worker.documentNumber}` : ""}` }));
+  const workerOptions = allWorkers.map((worker) => ({ value: worker.id, label: `${worker.fullName}${worker.documentNumber ? ` — ${worker.documentNumber}` : ""}` }));
   const typeOptions = types.value.items.map((type) => ({ value: type.id, label: type.name }));
 
   return (
@@ -40,7 +48,7 @@ export default async function NewExamPage({ searchParams }: Props) {
           <ExamRequestForm
             action={requestExamAction}
             workers={workerOptions}
-            workerId={workerId}
+            workerId={workerOptions.some((worker) => worker.value === workerId) ? workerId : undefined}
             examTypes={typeOptions}
             canSchedule={can(user, Permissions.ClinicalExamsSchedule)}
           />

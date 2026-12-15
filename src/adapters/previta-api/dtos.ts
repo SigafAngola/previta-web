@@ -1,7 +1,7 @@
 import type { AuthTokens, CurrentUser, Member, MemberAccess, MemberStatus, NewMember, UserSession } from "@/core/identity/domain";
 import type { Company, CompanyStatus, CompanySubscription } from "@/core/organization/company";
 import type { Organization } from "@/core/organization/organization";
-import type { Worker, WorkerStatus } from "@/core/organization/worker";
+import { isGender, type Worker, type WorkerStatus } from "@/core/organization/worker";
 import type { Page } from "@/core/shared/paging";
 import type { ErrorReport } from "@/core/support/error-report";
 
@@ -86,6 +86,12 @@ export interface WorkerDto {
   fullName: string;
   documentNumber: string | null;
   jobTitle: string | null;
+  gender: string | null;
+  birthDate: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  employeeNumber: string | null;
   status: string;
   createdAt: string;
   version: number;
@@ -185,6 +191,12 @@ export const toWorker = (dto: WorkerDto): Worker => ({
   fullName: dto.fullName,
   documentNumber: dto.documentNumber,
   jobTitle: dto.jobTitle,
+  gender: isGender(dto.gender) ? dto.gender : null,
+  birthDate: dto.birthDate,
+  address: dto.address,
+  phone: dto.phone,
+  email: dto.email,
+  employeeNumber: dto.employeeNumber,
   status: dto.status as WorkerStatus,
   createdAt: new Date(dto.createdAt),
   version: dto.version,

@@ -182,9 +182,22 @@ export class ApiWorkerRepository implements WorkerRepository {
   constructor(private readonly http: PrevitaHttpClient) {}
 
   async list(query: WorkerListQuery) {
-    const { page, pageSize, sort, q, status, companyId } = query;
-    return map(await this.http.get<PagedResultDto<WorkerDto>>("/workers", { page, pageSize, sort, q, status, companyId }), (dto) =>
-      toPage(dto, toWorker),
+    const { page, pageSize, sort, q, status, companyId, fullName, documentNumber, employeeNumber, jobTitle, createdDate } = query;
+    return map(
+      await this.http.get<PagedResultDto<WorkerDto>>("/workers", {
+        page,
+        pageSize,
+        sort,
+        q,
+        status,
+        companyId,
+        fullName,
+        documentNumber,
+        employeeNumber,
+        jobTitle,
+        createdDate,
+      }),
+      (dto) => toPage(dto, toWorker),
     );
   }
 

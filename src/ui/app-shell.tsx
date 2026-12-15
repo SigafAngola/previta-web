@@ -5,6 +5,7 @@ import { Permissions, roleLabel, type Permission } from "@/core/security/access"
 import { Brand } from "./brand";
 import { BookIcon, BuildingIcon, CalendarIcon, HardHatIcon, HomeIcon, InboxIcon, LifebuoyIcon, LogOutIcon, MoonIcon, SettingsIcon, ShieldIcon, SunIcon, UserIcon, UsersIcon, ChartIcon } from "./icons";
 import { NavLink } from "./nav-link";
+import { TopbarTitle } from "./topbar-title";
 
 interface AppShellProps {
   readonly user: CurrentUser;
@@ -99,6 +100,7 @@ export function AppShell({ user, logoutAction, theme, themeAction, children }: A
     items: group.items.filter((item) => allowed(user, item.permission)),
   })).filter((group) => group.items.length > 0);
   const nextTheme = theme === "dark" ? "light" : "dark";
+  const places = groups.flatMap((group) => group.items.map((item) => ({ href: item.href, label: item.label, section: group.title })));
 
   return (
     <div className="shell">
@@ -134,7 +136,7 @@ export function AppShell({ user, logoutAction, theme, themeAction, children }: A
 
       <div className="workspace">
         <header className="topbar">
-          <p className="topbar-title">Gestão da organização</p>
+          <TopbarTitle places={places} />
           <div className="topbar-end">
             {membership && (
               <div className="topbar-org">
@@ -182,7 +184,6 @@ export function AppShell({ user, logoutAction, theme, themeAction, children }: A
           <nav className="site-footer-links" aria-label="Rodapé">
             <Link href="/conta">A minha conta</Link>
             {can(user, Permissions.SupportRead) && <Link href="/suporte">Centro de suporte</Link>}
-            <span className="status-dot">Ligado à API</span>
           </nav>
           <p className="site-footer-meta">
             © {new Date().getFullYear()} <strong>PreVita</strong> · Saúde ocupacional <span aria-hidden="true">·</span> Angola · PT-AO

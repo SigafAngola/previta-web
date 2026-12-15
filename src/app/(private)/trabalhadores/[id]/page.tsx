@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { container } from "@/composition/container";
 import { can } from "@/core/identity/domain";
+import { describeBirthDate, GenderLabels } from "@/core/organization/worker";
 import { Permissions } from "@/core/security/access";
 import { ActionForm } from "@/ui/action-form";
 import { DateTime, ErrorState, PageHeader, StatusBadge } from "@/ui/listing";
@@ -56,8 +57,20 @@ export default async function WorkerPage({ params, searchParams }: Props) {
           <dd>
             <Link href={`/empresas/${worker.companyId}`}>{worker.companyName}</Link>
           </dd>
-          <dt>Documento</dt>
+          <dt>Nº do BI</dt>
           <dd className="mono">{worker.documentNumber ?? "—"}</dd>
+          <dt>Nº do colaborador</dt>
+          <dd className="mono">{worker.employeeNumber ?? "—"}</dd>
+          <dt>Género</dt>
+          <dd>{worker.gender ? GenderLabels[worker.gender] : "—"}</dd>
+          <dt>Data de nascimento</dt>
+          <dd>{worker.birthDate ? describeBirthDate(worker.birthDate) : "—"}</dd>
+          <dt>Morada</dt>
+          <dd>{worker.address ?? "—"}</dd>
+          <dt>Telefone</dt>
+          <dd>{worker.phone ?? "—"}</dd>
+          <dt>Email</dt>
+          <dd>{worker.email ? <a href={`mailto:${worker.email}`}>{worker.email}</a> : "—"}</dd>
           <dt>Função</dt>
           <dd>{worker.jobTitle ?? "—"}</dd>
           <dt>Estado</dt>
@@ -78,7 +91,17 @@ export default async function WorkerPage({ params, searchParams }: Props) {
             <WorkerForm
               action={updateWorkerAction}
               hidden={hidden}
-              values={{ fullName: worker.fullName, documentNumber: worker.documentNumber ?? "", jobTitle: worker.jobTitle ?? "" }}
+              values={{
+                fullName: worker.fullName,
+                documentNumber: worker.documentNumber ?? "",
+                jobTitle: worker.jobTitle ?? "",
+                gender: worker.gender ?? "",
+                birthDate: worker.birthDate ?? "",
+                address: worker.address ?? "",
+                phone: worker.phone ?? "",
+                email: worker.email ?? "",
+                employeeNumber: worker.employeeNumber ?? "",
+              }}
               submitLabel="Guardar dados"
             />
           </section>

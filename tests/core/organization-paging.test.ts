@@ -102,14 +102,35 @@ describe("limite de trabalhadores", () => {
 });
 
 describe("trabalhador", () => {
-  it("exige empresa e nome", () => {
-    expect(Object.keys(validateNewWorker({ companyId: "", fullName: " ", documentNumber: "", jobTitle: "" }) ?? {})).toEqual(["fullName", "companyId"]);
+  const blank = { fullName: "", documentNumber: "", jobTitle: "", gender: "", birthDate: "", address: "", phone: "", email: "", employeeNumber: "" };
+
+  it("exige empresa e os dados pessoais obrigatórios", () => {
+    expect(Object.keys(validateNewWorker({ ...blank, companyId: "", fullName: " " }) ?? {})).toEqual(["fullName", "documentNumber", "gender", "birthDate", "address", "companyId"]);
   });
 
   it("envia documento em maiúsculas e campos opcionais vazios como null", async () => {
     const workers = { create: vi.fn(async () => ok({} as never)) } as unknown as WorkerRepository;
-    await makeCreateWorker({ workers })({ companyId: "c1", fullName: " Ana ", documentNumber: " bi-1 ", jobTitle: "  " });
-    expect(workers.create).toHaveBeenCalledWith("c1", { fullName: "Ana", documentNumber: "BI-1", jobTitle: null });
+    await makeCreateWorker({ workers })({
+      ...blank,
+      companyId: "c1",
+      fullName: " Ana ",
+      documentNumber: " bi-1 ",
+      jobTitle: "  ",
+      gender: "Female",
+      birthDate: "1990-05-17",
+      address: " Rua 1 ",
+    });
+    expect(workers.create).toHaveBeenCalledWith("c1", {
+      fullName: "Ana",
+      documentNumber: "BI-1",
+      jobTitle: null,
+      gender: "Female",
+      birthDate: "1990-05-17",
+      address: "Rua 1",
+      phone: null,
+      email: null,
+      employeeNumber: null,
+    });
   });
 });
 

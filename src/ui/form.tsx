@@ -9,7 +9,7 @@ interface FieldProps {
   readonly name: string;
   readonly label: string;
   readonly state: FormState;
-  readonly type?: "text" | "email" | "password" | "search" | "tel" | "number" | "file";
+  readonly type?: "text" | "email" | "password" | "search" | "tel" | "number" | "file" | "date";
   readonly autoComplete?: string;
   readonly hint?: string;
   readonly required?: boolean;

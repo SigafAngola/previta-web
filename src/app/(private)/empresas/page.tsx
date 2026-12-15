@@ -87,8 +87,16 @@ export default async function CompaniesPage({ searchParams }: Props) {
                   {result.value.items.map((company) => (
                     <tr key={company.id}>
                       <td>
-                        <Link href={`/empresas/${company.id}`} className="cell-title">
-                          {company.name}
+                        <Link href={`/empresas/${company.id}`} className="company-cell">
+                          {company.hasLogo ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- servido pela rota autenticada /empresas/[id]/logo
+                            <img src={`/empresas/${company.id}/logo`} alt="" className="company-thumb" width={36} height={36} loading="lazy" />
+                          ) : (
+                            <span className="company-thumb company-thumb-empty" aria-hidden="true">
+                              {company.name.charAt(0)}
+                            </span>
+                          )}
+                          <span className="cell-title">{company.name}</span>
                         </Link>
                       </td>
                       <td className="mono">{company.taxNumber}</td>
