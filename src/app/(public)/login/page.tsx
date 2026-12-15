@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadConfig } from "@/composition/config";
 import { Brand } from "@/ui/brand";
-import { ThemeToggle } from "@/ui/theme-toggle";
-import { setThemeAction } from "../../actions";
-import { currentTheme } from "../../_lib/theme";
 import { safeNextPath } from "../../_lib/session";
 import { PublicAside } from "../public-aside";
+import { PublicThemeToggle } from "../public-theme-toggle";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -14,7 +12,7 @@ export const metadata: Metadata = { title: "Entrar" };
 type Props = { readonly searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function LoginPage({ searchParams }: Props) {
-  const [params, theme] = await Promise.all([searchParams, currentTheme()]);
+  const params = await searchParams;
   const next = safeNextPath(typeof params.next === "string" ? params.next : null);
   const ended = params.sessao === "terminada";
   const passwordChanged = params.password === "alterada";
@@ -25,7 +23,7 @@ export default async function LoginPage({ searchParams }: Props) {
       <PublicAside year={year} />
 
       <main className="login-main" id="conteudo">
-        <ThemeToggle theme={theme} action={setThemeAction} className="login-theme" />
+        <PublicThemeToggle />
         <div className="login-panel">
           <Brand link={false} className="login-brand" />
           <h1>Iniciar sessão</h1>

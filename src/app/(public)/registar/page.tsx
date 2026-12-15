@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { loadConfig } from "@/composition/config";
 import { Brand } from "@/ui/brand";
 import { PublicAside } from "../public-aside";
+import { PublicThemeToggle } from "../public-theme-toggle";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "Criar organização" };
@@ -24,6 +25,7 @@ export default async function RegisterPage() {
       <PublicAside year={year} />
 
       <main className="login-main" id="conteudo">
+        <PublicThemeToggle />
         <div className="login-panel">
           <Brand link={false} className="login-brand" />
           <h1>Criar organização</h1>

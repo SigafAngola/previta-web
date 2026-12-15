@@ -39,6 +39,10 @@ export default async function DashboardPage({ searchParams }: Props) {
   if (mustChooseTenant(user)) {
     redirect("/organizacao");
   }
+  // Administrador só de plataforma (sem organização): o trabalho dele é criar e gerir as organizações.
+  if (user.memberships.length === 0 && can(user, Permissions.PlatformTenantsManage)) {
+    redirect("/plataforma");
+  }
 
   const firstName = user.displayName.split(" ")[0];
   const actions = [
