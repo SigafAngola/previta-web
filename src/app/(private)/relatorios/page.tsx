@@ -12,7 +12,9 @@ import { DashCard } from "@/ui/dash-card";
 import { errorMessage } from "@/ui/error-messages";
 import { ActivityIcon, AlertIcon, CalendarIcon, DownloadIcon, HardHatIcon, InboxIcon, ShieldIcon, UploadIcon } from "@/ui/icons";
 import { ErrorState, PageHeader } from "@/ui/listing";
+import { ReportSend } from "@/ui/report-send";
 import { checked, requireUser } from "../../_lib/session";
+import { sendReportAction } from "./actions";
 
 export const metadata: Metadata = { title: "Relatórios" };
 
@@ -38,7 +40,7 @@ export default async function ReportsPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Relatórios e estatísticas"
-        description="O que a clínica faz aos trabalhadores, em números: vigilância, aptidão e exames. Exporte os relatórios para Excel ou para apresentar à Inspecção Geral do Trabalho (IGT)."
+        description="O que a clínica faz aos trabalhadores, em números: vigilância, aptidão e exames. Exporte os relatórios para Excel ou para apresentar à Inspecção Geral do Trabalho (IGT), ou envie-os por email."
       />
       {error && (
         <div className="banner banner-danger" role="alert">
@@ -61,20 +63,23 @@ export default async function ReportsPage({ searchParams }: Props) {
       )}
 
       <section className="panel report-export" aria-labelledby="export-title">
-        <h2 className="panel-title" id="export-title">Exportar relatórios</h2>
+        <h2 className="panel-title" id="export-title">Exportar ou enviar relatórios</h2>
         <p className="muted">
           Ficheiros CSV que abrem no Excel. Levam a aptidão, as restrições e a validade, nunca resultados nem notas clínicas.
-          {stats.ok && stats.value.scoped ? " Só incluem as suas empresas." : ""} Cada exportação fica registada na auditoria.
+          {stats.ok && stats.value.scoped ? " Só incluem as suas empresas." : ""} Descarregue o ficheiro ou envie-o por email para si, para a empresa ou para outro endereço. Cada exportação e cada envio ficam registados na auditoria.
         </p>
         <div className="report-export-grid">
           <form method="get" action="/relatorios/exportar/mapa-de-aptidao" className="card report-form">
             <h3>Mapa de aptidão (IGT)</h3>
             <p className="muted">Um trabalhador activo por linha: situação, aptidão, restrições, validade, último exame, comprovativo e próximo exame marcado.</p>
             <CompanySelect id="map-company" companies={companies.ok ? companies.value.items : []} />
-            <button type="submit" className="button button-primary">
-              <DownloadIcon />
-              Descarregar mapa de aptidão
-            </button>
+            <div className="report-form-actions">
+              <button type="submit" className="button button-primary">
+                <DownloadIcon />
+                Descarregar mapa de aptidão
+              </button>
+              <ReportSend action={sendReportAction} report="AptitudeMap" />
+            </div>
           </form>
 
           <form method="get" action="/relatorios/exportar/exames" className="card report-form">
@@ -102,10 +107,13 @@ export default async function ReportsPage({ searchParams }: Props) {
                 ))}
               </select>
             </div>
-            <button type="submit" className="button button-primary">
-              <DownloadIcon />
-              Descarregar exames
-            </button>
+            <div className="report-form-actions">
+              <button type="submit" className="button button-primary">
+                <DownloadIcon />
+                Descarregar exames
+              </button>
+              <ReportSend action={sendReportAction} report="Exams" />
+            </div>
           </form>
         </div>
       </section>

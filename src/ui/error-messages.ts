@@ -13,6 +13,8 @@ const messages: Readonly<Record<string, string>> = {
   "CLINICAL.EXAM.DOCUMENT_EXAM_CANCELLED": "O exame foi cancelado: não leva comprovativo.",
   "CLINICAL.EXAM.DOCUMENT_NOT_EXAMINER": "Só o médico que concluiu o exame pode carregar o comprovativo.",
   "REPORTS.PERIOD_INVALID": "A data inicial tem de ser anterior ou igual à final.",
+  "REPORTS.COMPANY_EMAIL_MISSING": "A empresa não tem email de contacto. Escolha outro destinatário ou indique o email.",
+  "REPORTS.EMAIL_INVALID": "Há um email inválido nos destinatários.",
   "REPORTS.TOO_LARGE": "O relatório é grande demais. Escolha uma empresa ou um período mais curto.",
   "SUPPORT.TICKET.NOT_FOUND": "O pedido de suporte não existe ou não tem acesso a ele.",
   "SUPPORT.TICKET.SUBJECT_INVALID": "Indique o assunto (até 200 caracteres).",

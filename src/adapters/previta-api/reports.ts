@@ -1,7 +1,7 @@
-import type { ExamReportFilter, ReportRepository } from "@/core/reports/report";
+import type { ExamReportFilter, ReportRepository, ReportSendRequest, ReportSent } from "@/core/reports/report";
 import type { PrevitaHttpClient } from "./http-client";
 
-/** Adaptador da porta ReportRepository: /api/v1/reports (CSV). */
+/** Adaptador da porta ReportRepository: /api/v1/reports (CSV, descarregado ou enviado por email). */
 export class ApiReportRepository implements ReportRepository {
   constructor(private readonly http: PrevitaHttpClient) {}
 
@@ -11,5 +11,9 @@ export class ApiReportRepository implements ReportRepository {
 
   aptitudeMap(companyId?: string) {
     return this.http.getFile("/reports/aptitude-map", { companyId });
+  }
+
+  send(request: ReportSendRequest) {
+    return this.http.post<ReportSent>("/reports/send", request);
   }
 }

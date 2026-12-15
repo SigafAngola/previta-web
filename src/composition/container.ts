@@ -21,7 +21,7 @@ import { ApiSurveillanceRepository } from "@/adapters/previta-api/surveillance";
 import { ApiClinicalStaffRepository } from "@/adapters/previta-api/clinical-staff";
 import { makeGetClinicalProfessional, makeListClinicalStaff, makeRegisterClinicalProfessional, makeUpdateProfessionalProfile } from "@/core/clinical/staff";
 import { makeListSurveillance } from "@/core/clinical/surveillance";
-import { makeExportAptitudeMap, makeExportExamsReport } from "@/core/reports/report";
+import { makeExportAptitudeMap, makeSendReport, makeExportExamsReport } from "@/core/reports/report";
 import { ApiExamRepository, ApiExamTypeRepository } from "@/adapters/previta-api/clinical";
 import { ApiLicenseRepository } from "@/adapters/previta-api/billing";
 import { ApiTicketRepository } from "@/adapters/previta-api/support-tickets";
@@ -165,6 +165,7 @@ export const container = cache(() => {
     getStatistics: makeGetStatistics({ statistics }),
     exportExamsReport: makeExportExamsReport({ reports: clinicalReports }),
     exportAptitudeMap: makeExportAptitudeMap({ reports: clinicalReports }),
+    sendReport: makeSendReport({ reports: clinicalReports }),
     listSurveillance: makeListSurveillance({ surveillance }),
     listClinicalStaff: makeListClinicalStaff({ staff }),
     getClinicalProfessional: makeGetClinicalProfessional({ staff }),
