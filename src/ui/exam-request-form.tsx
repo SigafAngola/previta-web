@@ -74,7 +74,7 @@ export function ExamRequestForm({
         <div className="field">
           <label htmlFor="scheduledFor">Agendamento</label>
           <input id="scheduledFor" name="scheduledFor" type="datetime-local" />
-          <p className="field-hint">Opcional. Sem data, fica como pedido; pode agendar ou remarcar depois.</p>
+          <p className="field-hint">Opcional. Sem data, fica como pedido; pode agendar ou remarcar depois. Não pode ser num dia que já passou.</p>
         </div>
       ) : (
         <p className="field-hint">A clínica marca a data e a hora; a marcação aparece na lista de exames.</p>

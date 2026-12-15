@@ -185,7 +185,7 @@ function Clinical({ clinical, scoped }: { readonly clinical: ClinicalTotals; rea
           value={exams.scheduled}
           hint={
             exams.scheduledOverdue > 0
-              ? `${formatNumber(exams.scheduledNext7Days)} nos próximos 7 dias · ${formatNumber(exams.scheduledOverdue)} com data passada`
+              ? `${formatNumber(exams.scheduledNext7Days)} nos próximos 7 dias · ${formatNumber(exams.scheduledOverdue)} com data passada (no histórico)`
               : `${formatNumber(exams.scheduledNext7Days)} nos próximos 7 dias`
           }
           href="/exames?status=Scheduled"

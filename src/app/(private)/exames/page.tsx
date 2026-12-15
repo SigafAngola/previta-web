@@ -24,7 +24,8 @@ export default async function ExamsPage({ searchParams }: Props) {
   const query = pageQueryFrom(raw, ["createdAt", "scheduledFor", "validUntil", "workerName"] as const);
   const status = typeof raw.status === "string" && (ExamStatuses as readonly string[]).includes(raw.status) ? (raw.status as ExamStatus) : undefined;
   const params = { q: query.q, sort: query.sort, status, page: query.page > 1 ? String(query.page) : undefined };
-  const result = checked(await container().listExams({ ...query, status }));
+  // Os exames fora da data (aptidão vencida ou marcação passada) ficam no histórico, para não se misturarem com os actuais.
+  const result = checked(await container().listExams({ ...query, status, validity: "Current" }));
   // Corpo clínico: atalhos para marcar os pedidos e realizar os exames marcados.
   const canSchedule = can(user, Permissions.ClinicalExamsSchedule);
   const canPerform = can(user, Permissions.ClinicalResultsWrite) || can(user, Permissions.ClinicalAptitudeIssue);
@@ -34,7 +35,12 @@ export default async function ExamsPage({ searchParams }: Props) {
       <PageHeader
         title="Exames"
         description="Pedidos clínicos e ficha de aptidão dos trabalhadores."
-        actions={can(user, Permissions.ClinicalExamsManage) ? <Link href="/exames/novo" className="button button-primary"><PlusIcon />Solicitar exame</Link> : undefined}
+        actions={
+          <>
+            <Link href="/exames/historico" className="button">Histórico (fora da data)</Link>
+            {can(user, Permissions.ClinicalExamsManage) && <Link href="/exames/novo" className="button button-primary"><PlusIcon />Solicitar exame</Link>}
+          </>
+        }
       />
       <StatusTabs
         basePath={basePath}
@@ -58,7 +64,9 @@ export default async function ExamsPage({ searchParams }: Props) {
         {!result.ok ? (
           <ErrorState error={result.error} />
         ) : result.value.items.length === 0 ? (
-          <EmptyState title="Ainda não há exames." />
+          <EmptyState title="Não há exames actuais.">
+            <p className="muted">Os exames fora da data estão no <Link href="/exames/historico">histórico</Link>.</p>
+          </EmptyState>
         ) : (
           <>
             <div className="table-wrap">

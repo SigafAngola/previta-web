@@ -2162,6 +2162,16 @@ a.cell-title:hover {
   background: var(--color-surface);
 }
 
+/* Modo claro/escuro, no canto superior direito do formulário. */
+.login-theme {
+  align-self: flex-end;
+}
+
+.theme-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
 .login-panel {
   width: 100%;
   max-width: 24rem;
@@ -2980,6 +2990,10 @@ a.stat-tile:hover {
 .exam-document { margin-bottom: 1.5rem; }
 .exam-document-file { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .exam-document-file p { margin: 0.25rem 0 0; }
+
+/* Exames fora da validade (histórico): inactivos, só de consulta */
+.row-inactive td { color: var(--color-text-muted); }
+.exam-expired-notice { margin-bottom: 1.5rem; }
 
 /* Relatórios */
 .report-export { margin-top: 1.5rem; }

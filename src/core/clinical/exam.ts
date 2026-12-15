@@ -100,6 +100,11 @@ export interface Exam {
   readonly version: number;
   /** Comprovativo do exame (ficha assinada, relatório), carregado pelo médico. Todos os que vêem o exame o descarregam. */
   readonly document: ExamDocument | null;
+  /**
+   * Fora da data: concluído com a aptidão vencida, ou marcado para um dia que já passou sem ser concluído.
+   * Passou ao histórico, inactivo e só de consulta (a API recusa alterações).
+   */
+  readonly expired: boolean;
 }
 
 export interface ExamDocument {
@@ -132,9 +137,19 @@ export interface ExamSummary {
   readonly createdAt: Date;
   readonly itemCount: number;
   readonly pendingItemCount: number;
+  /** Fora da data (histórico): aptidão vencida ou data marcada já passada. */
+  readonly expired: boolean;
 }
 
 export const isOpen = (exam: Pick<Exam, "status">) => exam.status === "Requested" || exam.status === "Scheduled";
+
+/** Porque é que um exame do histórico está fora da data. */
+export function expiredReason(exam: Pick<ExamSummary, "expired" | "status">): string | null {
+  if (!exam.expired) {
+    return null;
+  }
+  return exam.status === "Scheduled" ? "Data marcada passou" : "Aptidão vencida";
+}
 
 const includes = <T extends string>(values: readonly T[], value: string): value is T => (values as readonly string[]).includes(value);
 
@@ -260,7 +275,14 @@ const optional = (value: string) => value.trim() || null;
 
 // ---------- Listagem e porta ----------
 
+/**
+ * Separa os exames actuais do histórico. Expired: fora da data, ou seja concluídos com a validade já passada ou
+ * marcados para um dia que já passou (inactivos, só de consulta); Current: todos os outros. Sem valor: todos.
+ */
+export type ExamValidity = "Current" | "Expired";
+
 export interface ExamListQuery extends PageQuery {
+  readonly validity?: ExamValidity;
   readonly status?: ExamStatus;
   readonly kind?: ExamKind;
   readonly aptitude?: Aptitude;

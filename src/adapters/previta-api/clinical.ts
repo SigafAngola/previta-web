@@ -64,6 +64,8 @@ export interface ExamDto {
   readonly createdAt: string;
   readonly version: number;
   readonly document?: ExamDocumentDto | null;
+  /** Ausente em versões antigas da API: conta como actual. */
+  readonly expired?: boolean;
 }
 
 export interface ExamDocumentDto {
@@ -98,6 +100,7 @@ export interface ExamSummaryDto {
   readonly createdAt: string;
   readonly itemCount: number;
   readonly pendingItemCount: number;
+  readonly expired?: boolean;
 }
 
 const date = (value: string | null): Date | null => (value ? new Date(value) : null);
@@ -113,6 +116,7 @@ export const toExam = (dto: ExamDto): Exam => ({
   completedAt: date(dto.completedAt),
   createdAt: new Date(dto.createdAt),
   document: dto.document ? toExamDocument(dto.document) : null,
+  expired: dto.expired ?? false,
 });
 
 export const toExamSummary = (dto: ExamSummaryDto): ExamSummary => ({
@@ -120,6 +124,7 @@ export const toExamSummary = (dto: ExamSummaryDto): ExamSummary => ({
   scheduledFor: date(dto.scheduledFor),
   completedAt: date(dto.completedAt),
   createdAt: new Date(dto.createdAt),
+  expired: dto.expired ?? false,
 });
 
 function map<TIn, TOut>(result: Result<TIn>, mapper: (value: TIn) => TOut): Result<TOut> {
@@ -165,7 +170,7 @@ export class ApiExamRepository implements ExamRepository {
   constructor(private readonly http: PrevitaHttpClient) {}
 
   async list(query: ExamListQuery) {
-    const { page, pageSize, sort, q, status, kind, aptitude, companyId, workerId, expiringBefore } = query;
+    const { page, pageSize, sort, q, status, kind, aptitude, companyId, workerId, expiringBefore, validity } = query;
     const result = await this.http.get<PagedResultDto<ExamSummaryDto>>("/clinical/exams", {
       page,
       pageSize,
@@ -177,6 +182,7 @@ export class ApiExamRepository implements ExamRepository {
       companyId,
       workerId,
       expiringBefore,
+      validity,
     });
     return map(result, (dto) => toPage(dto, toExamSummary));
   }

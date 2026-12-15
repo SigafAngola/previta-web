@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { container } from "@/composition/container";
-import { AptitudeLabels, ExamKindLabels, ExamStatusLabels, formatBytes } from "@/core/clinical/exam";
+import { AptitudeLabels, ExamKindLabels, ExamStatusLabels, expiredReason, formatBytes } from "@/core/clinical/exam";
 import { can } from "@/core/identity/domain";
 import { Permissions } from "@/core/security/access";
 import { DateTime, ErrorState, PageHeader } from "@/ui/listing";
@@ -40,22 +40,36 @@ export default async function ExamPage({ params, searchParams }: Props) {
   }
 
   const exam = result.value;
-  const open = exam.status === "Requested" || exam.status === "Scheduled";
+  // Fora da data o exame é histórico: inactivo, só de consulta (a API também recusa alterações).
+  const archived = exam.expired;
+  const open = !archived && (exam.status === "Requested" || exam.status === "Scheduled");
   // A API confirma a regra: concluído o exame, só o médico que o concluiu carrega ou substitui o comprovativo.
   const doctor = can(user, Permissions.ClinicalAptitudeIssue) && exam.status !== "Cancelled";
-  const canUpload = doctor && (exam.status !== "Completed" || exam.examinedByName === user.displayName);
+  const canUpload = !archived && doctor && (exam.status !== "Completed" || exam.examinedByName === user.displayName);
   const typesResult = open && can(user, Permissions.ClinicalExamsManage)
     ? checked(await container().listExamTypes({ page: 1, pageSize: MaxPageSize, status: "Active", sort: "name" }))
     : null;
   return (
     <>
-      <PageHeader title={`Exame de ${exam.workerName}`} description={`${ExamKindLabels[exam.kind]} · ${exam.companyName}`} actions={<Link href="/exames" className="button">Voltar</Link>} />
+      <PageHeader title={`Exame de ${exam.workerName}`} description={`${ExamKindLabels[exam.kind]} · ${exam.companyName}`} actions={<Link href={archived ? "/exames/historico" : "/exames"} className="button">Voltar</Link>} />
+      {archived && (
+        <p className="alert alert-info exam-expired-notice" role="status">
+          <strong>Exame fora da data · inactivo.</strong>{" "}
+          {exam.status === "Scheduled"
+            ? "A data marcada passou sem o exame ser realizado."
+            : `A aptidão terminou em ${exam.validUntil}.`}{" "}
+          O exame passou ao histórico e fica intacto, só para consulta: já não pode ser realizado, remarcado nem cancelado.
+          {can(user, Permissions.ClinicalExamsManage) && (
+            <> Para {exam.status === "Scheduled" ? "repetir o exame" : "renovar a aptidão"}, <Link href={`/exames/novo?workerId=${encodeURIComponent(exam.workerId)}`}>solicite um novo exame</Link>.</>
+          )}
+        </p>
+      )}
       <Notice query={query} messages={{ pedido: "Exame solicitado.", agendado: "Agendamento guardado.", item: "Exame complementar acrescentado.", itemRemovido: "Exame complementar removido.", resultado: "Resultado guardado.", concluido: "Ficha de aptidão emitida.", cancelado: "Exame cancelado.", comprovativo: "Comprovativo do exame guardado." }} />
       <section className="exam-detail-grid">
         <div className="card">
           <h2>Informação do exame</h2>
           <dl className="details">
-            <dt>Estado</dt><dd>{ExamStatusLabels[exam.status]}</dd>
+            <dt>Estado</dt><dd>{ExamStatusLabels[exam.status]}{archived && <> · <span className="badge badge-neutral">Inactivo · {expiredReason(exam)?.toLowerCase()}</span></>}</dd>
             <dt>Agendamento</dt><dd>{exam.scheduledFor ? <DateTime value={exam.scheduledFor} /> : "—"}</dd>
             <dt>Solicitado por</dt><dd>{exam.requestedByName ?? "—"}</dd>
             <dt>Aptidão</dt><dd>{exam.aptitude ? AptitudeLabels[exam.aptitude] : "—"}</dd>
@@ -92,7 +106,9 @@ export default async function ExamPage({ params, searchParams }: Props) {
             </div>
           ) : (
             <p className="muted">
-              {exam.status === "Completed"
+              {archived
+                ? "Este exame ficou sem comprovativo."
+                : exam.status === "Completed"
                 ? "Ainda sem comprovativo. O médico que concluiu o exame carrega a ficha assinada; depois o RH pode descarregá-la para a Inspecção Geral do Trabalho."
                 : "O médico carrega aqui a ficha assinada ou o relatório do exame."}
             </p>
@@ -100,7 +116,7 @@ export default async function ExamPage({ params, searchParams }: Props) {
           {canUpload ? (
             <UploadExamDocumentForm action={uploadExamDocumentAction} exam={exam} />
           ) : (
-            doctor && exam.status === "Completed" && <p className="muted">Só o médico que concluiu o exame ({exam.examinedByName ?? "—"}) pode carregar o comprovativo.</p>
+            !archived && doctor && exam.status === "Completed" && <p className="muted">Só o médico que concluiu o exame ({exam.examinedByName ?? "—"}) pode carregar o comprovativo.</p>
           )}
         </section>
       )}
@@ -111,7 +127,7 @@ export default async function ExamPage({ params, searchParams }: Props) {
         ) : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Exame</th><th>Resultado</th><th>Estado</th><th>Realizado em</th>{can(user, Permissions.ClinicalResultsWrite) && <th>Ações</th>}</tr></thead>
+              <thead><tr><th>Exame</th><th>Resultado</th><th>Estado</th><th>Realizado em</th>{can(user, Permissions.ClinicalResultsWrite) && open && <th>Ações</th>}</tr></thead>
               <tbody>
                 {exam.items.map((item) => (
                   <tr key={item.id}>
